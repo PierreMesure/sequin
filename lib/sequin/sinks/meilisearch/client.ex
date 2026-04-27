@@ -77,6 +77,10 @@ defmodule Sequin.Sinks.Meilisearch.Client do
             message = extract_error_message(error)
             {:error, Error.service(service: :meilisearch, message: message, details: error)}
 
+          %{"status" => "canceled"} = response ->
+            message = extract_error_message(response) || "Task was canceled"
+            {:error, Error.service(service: :meilisearch, message: message, details: response)}
+
           %{"status" => status} when status in ["enqueued", "processing"] ->
             # This means we exhausted retries
             {:error,

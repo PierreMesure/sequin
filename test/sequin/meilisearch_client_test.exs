@@ -380,5 +380,33 @@ defmodule Sequin.Sinks.Meilisearch.ClientTest do
       assert error.message == "[meilisearch]: Document ID is invalid"
       assert error.service == :meilisearch
     end
+
+    test "wait_for_task handles task cancellation" do
+      records = [SinkFactory.meilisearch_record()]
+
+      Req.Test.expect(Client, fn conn ->
+        assert conn.method == "POST"
+        assert conn.request_path == "/indexes/test/documents"
+
+        Req.Test.json(conn, %{"taskUid" => 790})
+      end)
+
+      Req.Test.expect(Client, fn conn ->
+        assert conn.method == "GET"
+        assert conn.request_path == "/tasks/790"
+
+        response_data = %{
+          "status" => "canceled",
+          "taskUid" => 790,
+          "message" => "Task was canceled"
+        }
+
+        send_gzipped_response(conn, 200, response_data)
+      end)
+
+      assert {:error, error} = Client.import_documents(@sink, "test", records)
+      assert error.message == "[meilisearch]: Task was canceled"
+      assert error.service == :meilisearch
+    end
   end
 end
