@@ -70,7 +70,7 @@ defmodule Sequin.Sinks.Meilisearch.Client do
         decoded_body = decode_body(body)
 
         case decoded_body do
-          %{"status" => status} when status in ["succeeded", "success"] ->
+          %{"status" => "succeeded"} ->
             :ok
 
           %{"status" => "failed", "error" => error} ->
